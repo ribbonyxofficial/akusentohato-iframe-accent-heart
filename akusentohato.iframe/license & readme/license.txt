@@ -1,0 +1,92 @@
+Akusentohāto Picker UI License (CWUI-L1 Commercial)
+
+Version: 1.1
+Scope: This license applies to the Akusentohāto Picker UI system (HTML, CSS, JavaScript, and visual interaction design).
+
+---
+
+1. Freedom of Use
+
+You are allowed to:
+
+* Use this code in personal, educational, and commercial projects
+* Modify, remix, or rebuild it freely
+* Include it in apps, websites, games, or tools
+* Use it as part of paid products or services
+
+---
+
+2. No Fees or Royalties
+
+This software is:
+
+* Free to use
+* Free for commercial use
+* Free to redistribute
+
+No payment or royalty is required.
+
+---
+
+3. Attribution
+
+Attribution is appreciated but not strictly required.
+
+If you choose to credit, use:
+
+> “Akusentohāto Picker UI based on CWUI-L1”
+
+---
+
+4. Redistribution Rules
+
+You may:
+
+* Redistribute original or modified versions
+* Include it inside larger projects (including commercial ones)
+* Bundle it in UI kits or frameworks
+
+You may NOT:
+
+* Sell the raw unmodified code as a standalone product
+* Misrepresent authorship of the original system
+
+---
+
+5. Modifications
+
+You are encouraged to:
+
+* Change structure
+* Improve performance
+* Rebuild UI behavior
+* Integrate new features
+
+Modified versions belong to you.
+
+---
+
+6. Warranty
+
+This project is provided “as-is”:
+
+* No guarantee of stability
+* No guarantee of correctness
+* No liability for damages or issues
+
+---
+
+7. Intent
+
+This license exists to encourage:
+
+* Creative UI experimentation
+* Learning through modification
+* Safe commercial reuse without legal friction
+
+---
+
+8. Final Note
+
+Build freely. Improve freely. Use anywhere.
+Just don’t lock it behind unnecessary restrictions.

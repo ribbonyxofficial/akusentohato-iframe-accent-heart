@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+
+<style>
+body{
+  margin:0;
+  height:100vh;
+  display:grid;
+  place-items:center;
+  background:#140016;
+  font-family:monospace;
+}
+
+#wrap{
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  gap:20px;
+}
+
+#preview{
+  width:180px;
+  height:180px;
+}
+
+#hueBar{
+  width:240px;
+  height:18px;
+  border-radius:999px;
+  position:relative;
+  cursor:pointer;
+  background:linear-gradient(to right, red,yellow,lime,cyan,blue,magenta,red);
+}
+
+#hueDot{
+  position:absolute;
+  width:16px;
+  height:16px;
+  border-radius:50%;
+  border:2px solid #fff;
+  transform:translate(-50%,-50%);
+  top:50%;
+  pointer-events:none;
+}
+</style>
+</head>
+
+<body>
+
+<div id="wrap">
+
+<svg id="preview" viewBox="0 0 289 289"></svg>
+
+<div id="hueBar">
+  <div id="hueDot"></div>
+</div>
+
+</div>
+
+<script>
+const preview = document.getElementById("preview");
+const hueBar = document.getElementById("hueBar");
+const hueDot = document.getElementById("hueDot");
+
+let state = { h: 0 };
+
+function hsvToRgb(h){
+  let s=1,v=1;
+
+  let c=v*s;
+  let x=c*(1-Math.abs((h/60)%2-1));
+  let m=v-c;
+
+  let r=0,g=0,b=0;
+
+  if(h<60){r=c;g=x;}
+  else if(h<120){r=x;g=c;}
+  else if(h<180){g=c;b=x;}
+  else if(h<240){g=x;b=c;}
+  else if(h<300){r=x;b=c;}
+  else{r=c;b=x;}
+
+  return {
+    r:Math.round((r+m)*255),
+    g:Math.round((g+m)*255),
+    b:Math.round((b+m)*255)
+  };
+}
+
+function update(){
+
+  const rgb = hsvToRgb(state.h);
+  const color = `rgb(${rgb.r},${rgb.g},${rgb.b})`;
+
+  preview.innerHTML = `
+    <path d="M 244.5 144.5 C 244.5 207.45987026562545, 207.4601385008188 244.5, 144.50026823519332 244.5 C 81.54039796956783 244.5, 44.5 207.46021064441697, 44.5 144.5003403787915 C 44.5 81.540470113166, 81.53973846581435 44.50000000000001, 144.49960873143985 44.5 C 207.45947899706533 44.49999999999999, 244.5 81.54012973437455, 244.5 144.5 Z"
+    fill="${color}"
+    stroke="#fce6f5"
+    stroke-width="5"/>
+  `;
+
+  preview.style.filter =
+    `drop-shadow(0 0 14px rgba(255,255,255,0.25))`;
+
+  const rect = hueBar.getBoundingClientRect();
+  const x = (state.h / 360) * rect.width;
+
+  hueDot.style.left = x + "px";
+}
+
+let dragging = false;
+
+hueBar.addEventListener("pointerdown",(e)=>{
+  dragging = true;
+  hueBar.setPointerCapture(e.pointerId);
+  setHue(e);
+});
+
+window.addEventListener("pointermove",(e)=>{
+  if(!dragging) return;
+  setHue(e);
+});
+
+window.addEventListener("pointerup",()=>{
+  dragging = false;
+});
+
+function setHue(e){
+  const rect = hueBar.getBoundingClientRect();
+
+  let x = (e.clientX - rect.left) / rect.width;
+  x = Math.max(0,Math.min(1,x));
+
+  state.h = x * 360;
+
+  update();
+}
+
+update();
+</script>
+
+</body>
+</html>

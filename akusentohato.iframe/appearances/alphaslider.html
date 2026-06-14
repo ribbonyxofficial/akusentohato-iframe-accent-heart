@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+
+<style>
+body{
+  margin:0;
+  height:100vh;
+  display:grid;
+  place-items:center;
+  background:#140016;
+  font-family:monospace;
+}
+
+/* ================= LAYOUT ================= */
+#wrap{
+  display:flex;
+  flex-direction:column;
+  gap:18px;
+  align-items:center;
+}
+
+/* ================= PREVIEW ================= */
+#preview{
+  width:160px;
+  height:160px;
+
+  /* SQUIRCLE */
+  clip-path: path("M 244.5 144.5 C 244.5 207.45987026562545, 207.4601385008188 244.5, 144.50026823519332 244.5 C 81.54039796956783 244.5, 44.5 207.46021064441697, 44.5 144.5003403787915 C 44.5 81.540470113166, 81.53973846581435 44.50000000000001, 144.49960873143985 44.5 C 207.45947899706533 44.49999999999999, 244.5 81.54012973437455, 244.5 144.5 Z");
+
+  background: rgba(199,122,168,1);
+
+  position:relative;
+
+  /* STATIC GLOW (NOT COLOR-BASED) */
+  box-shadow:
+    0 0 18px rgba(255,182,193,0.25),
+    0 0 40px rgba(255,182,193,0.15);
+
+  border:2px solid rgba(255,228,236,0.35);
+}
+
+/* ================= HUE SLIDER ================= */
+
+
+/* ================= ALPHA ================= */
+#alphaBar{
+  width:260px;
+  height:28px;
+  border-radius:999px;
+  position:relative;
+  cursor:pointer;
+  touch-action:none;
+  overflow:hidden;
+
+  background-color:#222;
+
+  background-image:
+    linear-gradient(45deg, #333 25%, transparent 25%),
+    linear-gradient(-45deg, #333 25%, transparent 25%),
+    linear-gradient(45deg, transparent 75%, #333 75%),
+    linear-gradient(-45deg, transparent 75%, #333 75%);
+
+  background-size:10px 10px;
+  background-position:0 0, 0 5px, 5px -5px, -5px 0px;
+}
+
+#alphaFill{
+  position:absolute;
+  inset:0;
+  background:linear-gradient(to right, rgba(199,122,168,0), rgba(199,122,168,1));
+}
+
+#alphaThumb{
+  position:absolute;
+  top:50%;
+  width:16px;
+  height:16px;
+  border-radius:50%;
+  transform:translate(-50%,-50%);
+  background:#fff;
+  border:2px solid #000;
+}
+
+/* ================= HEX ================= */
+#hex{
+  width:140px;
+  padding:6px 10px;
+  border-radius:10px;
+  border:1px solid #fff3;
+  background:#1d0022;
+  color:#f6cfe3;
+  text-align:center;
+}
+</style>
+</head>
+
+<body>
+
+<div id="wrap">
+
+
+  <div id="hueBar">
+    <div id="hueThumb"></div>
+  </div>
+
+  <div id="alphaBar">
+    <div id="alphaFill"></div>
+    <div id="alphaThumb"></div>
+  </div>
+
+
+</div>
+
+<script>
+
+
+const hueBar = document.getElementById("hueBar");
+const hueThumb = document.getElementById("hueThumb");
+
+const alphaBar = document.getElementById("alphaBar");
+const alphaThumb = document.getElementById("alphaThumb");
+const alphaFill = document.getElementById("alphaFill");
+
+let state = { h: 320, s: 60, v: 90, a: 1 };
+
+/* ================= HSV ================= */
+function hsvToRgb(h,s,v){
+  s/=100; v/=100;
+  let c=v*s;
+  let x=c*(1-Math.abs((h/60)%2-1));
+  let m=v-c;
+
+  let r=0,g=0,b=0;
+
+  if(h<60){r=c;g=x;}
+  else if(h<120){r=x;g=c;}
+  else if(h<180){g=c;b=x;}
+  else if(h<240){g=x;b=c;}
+  else if(h<300){r=x;b=c;}
+  else{r=c;b=x;}
+
+  return {
+    r:Math.round((r+m)*255),
+    g:Math.round((g+m)*255),
+    b:Math.round((b+m)*255)
+  };
+}
+
+function update(){
+
+  const rgb = hsvToRgb(state.h,state.s,state.v);
+
+  /* HUE THUMB */
+  const hueW = hueBar.clientWidth;
+  const alphaW = alphaBar.clientWidth;
+
+  hueThumb.style.left = (state.h / 360) * hueW + "px";
+  alphaThumb.style.left = state.a * alphaW + "px";
+
+  alphaFill.style.opacity = state.a;
+}
+/* ================= HUE ================= */
+let draggingHue=false;
+
+hueBar.addEventListener("pointerdown",(e)=>{
+  draggingHue=true;
+  setHue(e);
+});
+
+window.addEventListener("pointermove",(e)=>{
+  if(!draggingHue) return;
+  setHue(e);
+});
+
+window.addEventListener("pointerup",()=>draggingHue=false);
+
+function setHue(e){
+  const rect=hueBar.getBoundingClientRect();
+  let x=(e.clientX-rect.left)/rect.width;
+  x=Math.max(0,Math.min(1,x));
+  state.h=x*360;
+  update();
+}
+
+/* ================= ALPHA ================= */
+let draggingAlpha=false;
+
+alphaBar.addEventListener("pointerdown",(e)=>{
+  draggingAlpha=true;
+  setAlpha(e);
+});
+
+window.addEventListener("pointermove",(e)=>{
+  if(!draggingAlpha) return;
+  setAlpha(e);
+});
+
+window.addEventListener("pointerup",()=>draggingAlpha=false);
+
+function setAlpha(e){
+  const rect=alphaBar.getBoundingClientRect();
+  let x=(e.clientX-rect.left)/rect.width;
+  state.a=Math.max(0,Math.min(1,x));
+  update();
+}
+
+alphaBar.addEventListener("pointerdown",(e)=>{
+  draggingAlpha=true;
+  alphaBar.setPointerCapture(e.pointerId);
+  setAlpha(e);
+});
+
+/* ================= INIT ================= */
+update();
+</script>
+
+</body>
+</html>

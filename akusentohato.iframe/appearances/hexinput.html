@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+
+<style>
+body{
+  margin:0;
+  background:#140016;
+  display:grid;
+  place-items:center;
+  height:100vh;
+  font-family:monospace;
+  color:#f6cfe3;
+}
+
+#wrap{
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  gap:10px;
+}
+
+#palette{
+  display:flex;
+  flex-wrap:wrap;
+  gap:2px;
+  width:360px;
+}
+
+.palette-swatch{width:40px;height:40px;cursor:pointer;}
+.palette-inner{width:100%;height:100%;clip-path:url(#squircleClip);}
+.palette-swatch.selected{outline:2px solid #fff;outline-offset:-2px;}
+
+#hex{
+  width:140px;
+  padding:6px 10px;
+  border-radius:10px;
+  border:1px solid #fff3;
+  background:#1d0022;
+  color:#f6cfe3;
+  text-align:center;
+  outline:none;
+}
+
+button{
+  padding:6px 10px;
+  border-radius:10px;
+  border:1px solid #fff3;
+  background:#1d0022;
+  color:#f6cfe3;
+  cursor:pointer;
+}
+</style>
+</head>
+
+<body>
+
+<div id="wrap">
+
+<button id="eyeBtn">Eyedropper</button>
+<input id="hex" value="#c77aa8"/>
+
+<div id="palette"></div>
+
+</div>
+
+<svg width="0" height="0">
+<defs>
+<clipPath id="squircleClip" clipPathUnits="objectBoundingBox">
+<path transform="scale(0.00346021)"
+d="M 244.5 144.5 C 244.5 214.39298873886932, 214.39590542535893 244.5, 144.50291668648958 244.5 C 74.60992794762025 244.5, 44.5 214.3965294781134, 44.5 144.50354073924404 C 44.5 74.61055200037468, 74.60304528367844 44.5, 144.4960340225478 44.5 C 214.38902276141715 44.5, 244.5 74.60701126113068, 244.5 144.5 Z"/>
+</clipPath>
+</defs>
+</svg>
+
+<script>
+const palette=document.getElementById("palette");
+const eyeBtn=document.getElementById("eyeBtn");
+const hexInput=document.getElementById("hex");
+
+const colors=["#c77aa8","#D18AAF","#e6a8c8","#D8B7C7","#fdd9d9","#FDF7F9","#F7E1F3","#E8BDD8"];
+
+let selected=null;
+
+/* add swatch */
+function addColor(color){
+  const swatch=document.createElement("div");
+  swatch.className="palette-swatch";
+
+  const inner=document.createElement("div");
+  inner.className="palette-inner";
+  inner.style.background=color;
+
+  swatch.appendChild(inner);
+
+  swatch.onclick=()=>{
+    selectColor(color, swatch);
+  };
+
+  palette.appendChild(swatch);
+}
+
+/* CENTRAL SYNC */
+function selectColor(color, swatch){
+
+  if(selected)selected.classList.remove("selected");
+  selected=swatch;
+  if(swatch)swatch.classList.add("selected");
+
+  hexInput.value=color;
+}
+
+/* HEX → UI */
+function setFromHex(hex){
+  hex=hex.trim();
+  if(!hex.startsWith("#"))hex="#"+hex;
+
+  hexInput.value=hex;
+
+  selectColor(hex,null);
+}
+
+/* INPUT */
+hexInput.addEventListener("keydown",(e)=>{
+  if(e.key==="Enter"){
+    setFromHex(hexInput.value);
+  }
+});
+
+/* EYEDROPPER */
+eyeBtn.onclick=async()=>{
+  try{
+    const eye=new EyeDropper();
+    const res=await eye.open();
+    setFromHex(res.sRGBHex);
+  }catch(e){}
+};
+
+colors.forEach(addColor);
+</script>
+
+</body>
+</html>

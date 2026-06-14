@@ -1,0 +1,7 @@
+Usuage:
+Iframe Only.
+
+Why?
+It's Not A Javascript Library Yet.
+It's Only For Iframe.
+It's Not Setted Up For Node.js Yet.

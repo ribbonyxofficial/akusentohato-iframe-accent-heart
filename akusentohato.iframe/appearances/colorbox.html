@@ -1,0 +1,263 @@
+the colorbox is ready: <!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+
+<style>
+body {
+  margin: 0;
+  background: #0f0a1f;
+  display: grid;
+  place-items: center;
+  height: 100vh;
+  font-family: monospace;
+  color: #f6cfe3;
+}
+
+#app {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  align-items: center;
+}
+
+/* SV WRAP */
+#wrap {
+  position: relative;
+  width: 360px;
+  height: 360px;
+}
+
+/* CANVAS */
+canvas {
+  width: 360px;
+  height: 360px;
+  display: block;
+  cursor: none;
+  touch-action: none;
+  border-radius: 18px;
+  overflow: hidden;
+}
+
+/* SV CURSOR */
+#cursor {
+  position: absolute;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+
+  background: rgba(255,255,255,0.15);
+  border: 2px solid white;
+  box-shadow:
+    0 0 0 2px rgba(0,0,0,0.4),
+    0 0 10px rgba(255,255,255,0.4);
+}
+
+/* HUE BAR */
+#hueBar {
+  width: 360px;
+  height: 22px;
+  position: relative;
+  cursor: pointer;
+
+  background: linear-gradient(
+    to right,
+    #ff0000,
+    #ffff00,
+    #00ff00,
+    #00ffff,
+    #0000ff,
+    #ff00ff,
+    #ff0000
+  );
+
+  border-radius: 999px;
+  overflow: hidden;
+
+  box-shadow:
+    inset 0 0 10px rgba(0,0,0,0.35),
+    0 8px 18px rgba(0,0,0,0.25);
+}
+
+/* HUE CURSOR */
+#hueCursor {
+  position: absolute;
+  top: 50%;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+
+  background: white;
+  border: 2px solid black;
+}
+
+/* PREVIEW */
+#preview {
+  width: 160px;
+  height: 160px;
+}
+
+#hex {
+  font-size: 14px;
+}
+</style>
+</head>
+
+<body>
+
+<div id="app">
+
+  <div id="wrap">
+    <canvas id="c" width="360" height="360"></canvas>
+    <div id="cursor"></div>
+  </div>
+
+  <div id="hueBar">
+    <div id="hueCursor"></div>
+  </div>
+
+  <div>
+    <svg id="preview" viewBox="0 0 289 289">
+      <defs>
+        <clipPath id="clip">
+          <path d="M 244.5 144.5 C 244.5 211.19218182573928, 211.19318145714936 244.5, 144.50099963141008 244.5 C 77.80881780567078 244.5, 44.5 211.19341970632433, 44.5 144.50123788058502 C 44.5 77.80905605484571, 77.80641540577102 44.50000000000001, 144.49859723151033 44.5 C 211.19077905724964 44.49999999999999, 244.5 77.8078181742607, 244.5 144.5 Z"/>
+        </clipPath>
+      </defs>
+
+      <rect id="fill" width="289" height="289" clip-path="url(#clip)"/>
+    </svg>
+  </div>
+
+  <div id="hex">#000000</div>
+
+</div>
+
+<script>
+const canvas = document.getElementById("c");
+const ctx = canvas.getContext("2d");
+
+const cursor = document.getElementById("cursor");
+const hueBar = document.getElementById("hueBar");
+const hueCursor = document.getElementById("hueCursor");
+const hexOut = document.getElementById("hex");
+const fill = document.getElementById("fill");
+
+const SIZE = 360;
+
+let hue = 320;
+let sat = 40;
+let val = 75;
+
+/* HSV → HEX */
+function hsvToHex(h,s,v){
+  s/=100; v/=100;
+
+  let c = v*s;
+  let x = c*(1-Math.abs((h/60)%2-1));
+  let m = v-c;
+
+  let r=0,g=0,b=0;
+
+  if(h<60){r=c;g=x;}
+  else if(h<120){r=x;g=c;}
+  else if(h<180){g=c;b=x;}
+  else if(h<240){g=x;b=c;}
+  else if(h<300){r=x;b=c;}
+  else{r=c;b=x;}
+
+  r = Math.round((r+m)*255);
+  g = Math.round((g+m)*255);
+  b = Math.round((b+m)*255);
+
+  return "#" + [r,g,b].map(v=>v.toString(16).padStart(2,"0")).join("");
+}
+
+/* DRAW */
+function draw(){
+  ctx.fillStyle = hsl(${hue},100%,50%);
+  ctx.fillRect(0,0,SIZE,SIZE);
+
+  const white = ctx.createLinearGradient(0,0,SIZE,0);
+  white.addColorStop(0,"#fff");
+  white.addColorStop(1,"transparent");
+  ctx.fillStyle = white;
+  ctx.fillRect(0,0,SIZE,SIZE);
+
+  const black = ctx.createLinearGradient(0,0,0,SIZE);
+  black.addColorStop(0,"transparent");
+  black.addColorStop(1,"#000");
+  ctx.fillStyle = black;
+  ctx.fillRect(0,0,SIZE,SIZE);
+}
+
+/* UPDATE */
+function update(){
+  const hex = hsvToHex(hue,sat,val);
+  hexOut.textContent = hex;
+  fill.setAttribute("fill",hex);
+}
+
+/* SV PICK */
+function pickSV(e){
+  const r = canvas.getBoundingClientRect();
+
+  let x = e.clientX - r.left;
+  let y = e.clientY - r.top;
+
+  x = Math.max(0,Math.min(SIZE,x));
+  y = Math.max(0,Math.min(SIZE,y));
+
+  sat = (x / SIZE) * 100;
+  val = 100 - (y / SIZE) * 100;
+
+  cursor.style.left = x + "px";
+  cursor.style.top = y + "px";
+
+  update();
+}
+
+/* HUE PICK */
+function pickHue(e){
+  const r = hueBar.getBoundingClientRect();
+
+  let x = e.clientX - r.left;
+  x = Math.max(0,Math.min(r.width,x));
+
+  hue = (x / r.width) * 360;
+
+  hueCursor.style.left = x + "px";
+
+  draw();
+  update();
+}
+
+/* EVENTS */
+let dragging=false;
+
+canvas.addEventListener("pointerdown",e=>{
+  dragging=true;
+  pickSV(e);
+});
+
+window.addEventListener("pointermove",e=>{
+  if(dragging) pickSV(e);
+});
+
+window.addEventListener("pointerup",()=>dragging=false);
+
+hueBar.addEventListener("pointerdown",pickHue);
+hueBar.addEventListener("pointermove",e=>{
+  if(e.buttons) pickHue(e);
+});
+
+/* INIT */
+draw();
+update();
+</script>
+
+</body>
+</html>

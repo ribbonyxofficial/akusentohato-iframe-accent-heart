@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+
+<style>
+body{
+  margin:0;
+  background:#140016;
+  display:grid;
+  place-items:center;
+  height:100vh;
+  font-family:monospace;
+  color:#f6cfe3;
+  overflow: hidden;
+}
+
+#wrap{
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  gap:12px;
+}
+
+#wheelWrap{
+  position:relative;
+  width:310px;
+  height:310px;
+}
+
+#ring{
+  position:absolute;
+  inset:0;
+  border-radius:50%;
+  background:conic-gradient(
+    red,yellow,lime,cyan,blue,magenta,red
+  );
+
+  -webkit-mask:
+    radial-gradient(circle,
+      transparent 62%,
+      black 63%,
+      black 72%,
+      transparent 73%
+    );
+  mask:
+    radial-gradient(circle,
+      transparent 57%,
+      black 56%,
+      black 78%,
+      transparent 79%
+    );
+    
+}
+
+#sv{
+  position:absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  border-radius:18px;
+  background:red;
+  height: 180px;
+  width: 180px;
+  cursor:crosshair;
+  touch-action:none;
+}
+
+#sv::before{
+  content:"";
+  position:absolute;
+  inset:0;
+  border-radius:18px;
+  background:linear-gradient(to right,#fff,transparent);
+}
+
+#sv::after{
+  content:"";
+  position:absolute;
+  inset:0;
+  border-radius:18px;
+  background:linear-gradient(to top,#000,transparent);
+}
+
+/* ===== IMPORTANT FIX ===== */
+#svDot{
+  position:absolute;
+  width:14px;
+  height:14px;
+  border-radius:50%;
+  border:2px solid #fff;
+  background:rgba(0,0,0,0.25);
+  transform:translate(-50%,-50%);
+  pointer-events:none;
+  box-shadow:0 0 12px rgba(255,255,255,0.4);
+}
+
+#hueDot{
+  position:absolute;
+  width:12px;
+  height:12px;
+  border-radius:50%;
+  border:2px solid #fff;
+  transform:translate(-50%,-50%);
+  pointer-events:none;
+}
+
+#hex{
+  font-family: monospace;
+  width:140px;
+  padding:6px 10px;
+  border-radius:10px;
+  border:1px solid #fff3;
+  background:#1d0022;
+  color:#f6cfe3;
+  text-align:center;
+}
+</style>
+</head>
+
+<body>
+
+<div id="wrap">
+
+<div id="wheelWrap">
+  <div id="ring"></div>
+  <div id="sv"></div>
+
+  <div id="hueDot"></div>
+  <div id="svDot"></div>
+</div>
+
+<input id="hex" value="#c77aa8">
+
+</div>
+
+<script>
+const wrap = document.getElementById("wheelWrap");
+const sv = document.getElementById("sv");
+const hex = document.getElementById("hex");
+
+const svDot = document.getElementById("svDot");
+const hueDot = document.getElementById("hueDot");
+
+let state = { h: 0, s: 100, v: 100 };
+
+/* ---------------- COLOR ---------------- */
+function hsvToRgb(h, s, v) {
+  s /= 100;
+  v /= 100;
+
+  let c = v * s;
+  let x = c * (1 - Math.abs((h / 60) % 2 - 1));
+  let m = v - c;
+
+  let r = 0, g = 0, b = 0;
+
+  if (h < 60) { r = c; g = x; }
+  else if (h < 120) { r = x; g = c; }
+  else if (h < 180) { g = c; b = x; }
+  else if (h < 240) { g = x; b = c; }
+  else if (h < 300) { r = x; b = c; }
+  else { r = c; b = x; }
+
+  return {
+    r: Math.round((r + m) * 255),
+    g: Math.round((g + m) * 255),
+    b: Math.round((b + m) * 255)
+  };
+}
+
+function hsvToHex(h, s, v) {
+  const rgb = hsvToRgb(h, s, v);
+  return "#" + [rgb.r, rgb.g, rgb.b]
+    .map(n => n.toString(16).padStart(2, "0"))
+    .join("");
+}
+
+/* ---------------- UPDATE ---------------- */
+function update() {
+  hex.value = hsvToHex(state.h, state.s, state.v);
+
+  const wrapRect = wrap.getBoundingClientRect();
+  const centerX = wrapRect.width / 2;
+  const centerY = wrapRect.height / 2;
+
+  /* SV background */
+  const full = hsvToRgb(state.h, 100, 100);
+  sv.style.background = `rgb(${full.r},${full.g},${full.b})`;
+
+  /* ---------------- HUE DOT ---------------- */
+  const radius = Math.min(wrapRect.width, wrapRect.height) * 0.43;
+
+  const angle = (state.h - 90) * Math.PI / 180;
+
+  hueDot.style.left = centerX + Math.cos(angle) * radius + "px";
+  hueDot.style.top = centerY + Math.sin(angle) * radius + "px";
+
+  /* ---------------- SV DOT ---------------- */
+  const svRect = sv.getBoundingClientRect();
+
+  svDot.style.left =
+    (svRect.left - wrapRect.left) +
+    (state.s / 100) * svRect.width + "px";
+
+  svDot.style.top =
+    (svRect.top - wrapRect.top) +
+    (1 - state.v / 100) * svRect.height + "px";
+
+  svDot.style.background = hsvToHex(state.h, state.s, state.v);
+}
+
+/* ---------------- HUE ---------------- */
+let draggingHue = false;
+
+wrap.addEventListener("pointerdown", (e) => {
+  const rect = wrap.getBoundingClientRect();
+  const cx = rect.width / 2;
+  const cy = rect.height / 2;
+
+  const x = e.clientX - rect.left - cx;
+  const y = e.clientY - rect.top - cy;
+
+  const dist = Math.hypot(x, y);
+
+  const outer = Math.min(rect.width, rect.height) * 0.48;
+  const inner = outer * 0.72;
+
+  if (dist < inner || dist > outer) return;
+
+  draggingHue = true;
+  wrap.setPointerCapture(e.pointerId);
+  setHue(e);
+});
+
+window.addEventListener("pointermove", (e) => {
+  if (!draggingHue) return;
+  setHue(e);
+});
+
+window.addEventListener("pointerup", () => {
+  draggingHue = false;
+});
+
+function setHue(e) {
+  const rect = wrap.getBoundingClientRect();
+  const cx = rect.width / 2;
+  const cy = rect.height / 2;
+
+  const x = e.clientX - rect.left - cx;
+  const y = e.clientY - rect.top - cy;
+
+  let angle = Math.atan2(y, x) * 180 / Math.PI;
+  if (angle < 0) angle += 360;
+
+  state.h = angle;
+  update();
+}
+
+/* ---------------- SV ---------------- */
+let draggingSV = false;
+
+sv.addEventListener("pointerdown", (e) => {
+  draggingSV = true;
+  sv.setPointerCapture(e.pointerId);
+  setSV(e);
+});
+
+sv.addEventListener("pointermove", (e) => {
+  if (!draggingSV) return;
+  setSV(e);
+});
+
+sv.addEventListener("pointerup", () => {
+  draggingSV = false;
+});
+
+function setSV(e) {
+  const rect = sv.getBoundingClientRect();
+
+  let x = (e.clientX - rect.left) / rect.width;
+  let y = (e.clientY - rect.top) / rect.height;
+
+  state.s = Math.max(0, Math.min(100, x * 100));
+  state.v = Math.max(0, Math.min(100, (1 - y) * 100));
+
+  update();
+}
+
+/* ---------------- INIT ---------------- */
+update();
+
+</script>
+
+</body>
+</html>
